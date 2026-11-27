@@ -161,5 +161,93 @@ public class BankingService {
 
         return savedTransaction;
     }
+private Transaction handleExistingWithdrawal(
+        BankingOperation operation,
+        Long accountId,
+        BigDecimal amount) {
 
+    if (!"WITHDRAWAL".equals(operation.getOperationType())) {
+        throw new BusinessException(
+                "Request ID already used for another operation"
+        );
+    }
+
+    if (!"SUCCESS".equals(operation.getStatus())) {
+        throw new BusinessException(
+                "Existing operation is not successful"
+        );
+    }
+
+    List<Transaction> transactions =
+            transactionRepository.findByOperation_OperationId(
+                    operation.getOperationId()
+            );
+
+    if (transactions.size() != 1) {
+        throw new BusinessException(
+                "Invalid existing withdrawal transaction"
+        );
+    }
+
+    Transaction transaction = transactions.get(0);
+
+    if (!accountId.equals(transaction.getAccount().getAccountId())
+            || amount.compareTo(transaction.getAmount()) != 0
+            || !"DEBIT".equals(transaction.getTransactionType())) {
+
+        throw new BusinessException(
+                "Request ID already used with different details"
+        );
+    }
+
+    return transaction;
+}
+@Transactional
+public Transaction withdraw(
+        String requestId,
+        Long accountId,
+        BigDecimal amount) {
+
+    validateRequest(requestId, accountId, amount);
+
+    Account account = accountRepository
+            .findByIdForUpdate(accountId)
+            .orElseThrow(
+                    () -> new BusinessException("Account not found")
+            );
+
+    Optional<BankingOperation> existingOperation =
+            bankingOperationRepository.findByRequestId(requestId);
+
+    if (existingOperation.isPresent()) {
+        return handleExistingWithdrawal(
+                existingOperation.get(),
+                accountId,
+                amount
+        );
+    }
+
+    BankingOperation operation =
+            new BankingOperation(requestId, "WITHDRAWAL");
+
+    BankingOperation savedOperation =
+            bankingOperationRepository.saveAndFlush(operation);
+
+    account.debit(amount);
+
+    Transaction transaction = new Transaction(
+            savedOperation,
+            account,
+            "DEBIT",
+            amount,
+            account.getBalance()
+    );
+
+    Transaction savedTransaction =
+            transactionRepository.save(transaction);
+
+    savedOperation.markSuccess();
+
+    return savedTransaction;
+}
 }

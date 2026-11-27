@@ -258,4 +258,214 @@ class BankingTransactionTest {
     void shouldPreventConcurrentDuplicateDeposits() throws Exception {
         verifyConcurrentDeposits(true);
     }
+    @Test
+void shouldRollbackFailedWithdrawal() {
+
+    String accountNumber = "TEST" + UUID.randomUUID()
+            .toString().replace("-", "").substring(0, 12);
+
+    String requestId = "TEST-WD-ROLLBACK-" + UUID.randomUUID();
+
+    Account account = new Account(
+            accountNumber, "SAVINGS", "INDIVIDUAL"
+    );
+
+    account.credit(new BigDecimal("1000.00"));
+
+    Account savedAccount = accountRepository.saveAndFlush(account);
+
+    Long accountId = savedAccount.getAccountId();
+
+    try {
+
+        BusinessException exception = assertThrows(
+                BusinessException.class,
+                () -> bankingService.withdraw(
+                        requestId,
+                        accountId,
+                        new BigDecimal("1500.00")
+                )
+        );
+
+        assertEquals("Insufficient balance", exception.getMessage());
+
+        Account foundAccount = accountRepository
+                .findById(accountId)
+                .orElseThrow();
+
+        assertEquals(
+                0,
+                new BigDecimal("1000.00")
+                        .compareTo(foundAccount.getBalance())
+        );
+
+        assertTrue(
+                bankingOperationRepository
+                        .findByRequestId(requestId).isEmpty()
+        );
+
+        assertTrue(
+                transactionRepository
+                        .findByAccount_AccountIdOrderByTransactionIdDesc(
+                                accountId
+                        ).isEmpty()
+        );
+
+    } finally {
+
+        transactionRepository.deleteAll(
+                transactionRepository
+                        .findByAccount_AccountIdOrderByTransactionIdDesc(
+                                accountId
+                        )
+        );
+
+        bankingOperationRepository.findByRequestId(requestId)
+                .ifPresent(bankingOperationRepository::delete);
+
+        accountRepository.deleteById(accountId);
+    }
+}
+@Test
+void shouldPreventConcurrentOverspending() throws Exception {
+
+    String accountNumber = "TEST" + UUID.randomUUID()
+            .toString().replace("-", "").substring(0, 12);
+
+    String firstRequestId = "TEST-WD-CONCURRENT-" + UUID.randomUUID();
+    String secondRequestId = "TEST-WD-CONCURRENT-" + UUID.randomUUID();
+
+    Account account = new Account(
+            accountNumber, "SAVINGS", "INDIVIDUAL"
+    );
+
+    account.credit(new BigDecimal("5000.00"));
+
+    Long accountId = accountRepository
+            .saveAndFlush(account).getAccountId();
+
+    ExecutorService executor = Executors.newFixedThreadPool(2);
+
+    CountDownLatch ready = new CountDownLatch(2);
+    CountDownLatch start = new CountDownLatch(1);
+
+    try {
+
+        Future<Boolean> first = executor.submit(() ->
+                attemptWithdrawal(
+                        firstRequestId, accountId, ready, start
+                )
+        );
+
+        Future<Boolean> second = executor.submit(() ->
+                attemptWithdrawal(
+                        secondRequestId, accountId, ready, start
+                )
+        );
+
+        assertTrue(ready.await(10, TimeUnit.SECONDS));
+
+        start.countDown();
+
+        boolean firstSuccess = first.get(20, TimeUnit.SECONDS);
+        boolean secondSuccess = second.get(20, TimeUnit.SECONDS);
+
+        assertTrue(firstSuccess ^ secondSuccess);
+
+        Account foundAccount = accountRepository
+                .findById(accountId)
+                .orElseThrow();
+
+        assertEquals(
+                0,
+                new BigDecimal("1000.00")
+                        .compareTo(foundAccount.getBalance())
+        );
+
+        var transactions = transactionRepository
+                .findByAccount_AccountIdOrderByTransactionIdDesc(
+                        accountId
+                );
+
+        assertEquals(1, transactions.size());
+        assertEquals("DEBIT", transactions.get(0).getTransactionType());
+
+        String successfulRequestId =
+                firstSuccess ? firstRequestId : secondRequestId;
+
+        String failedRequestId =
+                firstSuccess ? secondRequestId : firstRequestId;
+
+        assertEquals(
+                "SUCCESS",
+                bankingOperationRepository
+                        .findByRequestId(successfulRequestId)
+                        .orElseThrow().getStatus()
+        );
+
+        assertTrue(
+                bankingOperationRepository
+                        .findByRequestId(failedRequestId).isEmpty()
+        );
+
+    } finally {
+
+        start.countDown();
+
+        executor.shutdownNow();
+
+        if (!executor.awaitTermination(30, TimeUnit.SECONDS)) {
+            throw new IllegalStateException(
+                    "Workers did not terminate; cleanup unsafe"
+            );
+        }
+
+        transactionRepository.deleteAll(
+                transactionRepository
+                        .findByAccount_AccountIdOrderByTransactionIdDesc(
+                                accountId
+                        )
+        );
+
+        bankingOperationRepository.findByRequestId(firstRequestId)
+                .ifPresent(bankingOperationRepository::delete);
+
+        bankingOperationRepository.findByRequestId(secondRequestId)
+                .ifPresent(bankingOperationRepository::delete);
+
+        accountRepository.deleteById(accountId);
+    }
+}
+private boolean attemptWithdrawal(
+        String requestId,
+        Long accountId,
+        CountDownLatch ready,
+        CountDownLatch start) throws InterruptedException {
+
+    ready.countDown();
+
+    if (!start.await(10, TimeUnit.SECONDS)) {
+        throw new IllegalStateException("Start signal timed out");
+    }
+
+    try {
+
+        bankingService.withdraw(
+                requestId,
+                accountId,
+                new BigDecimal("4000.00")
+        );
+
+        return true;
+
+    } catch (BusinessException exception) {
+
+        assertEquals(
+                "Insufficient balance",
+                exception.getMessage()
+        );
+
+        return false;
+    }
+}
 }

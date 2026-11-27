@@ -107,5 +107,23 @@ public OffsetDateTime getCreatedAt() {
 
         this.balance = updatedBalance;
     }
+public void debit(BigDecimal amount) {
 
+    if (!"ACTIVE".equals(status)) {
+        throw new BusinessException("Account is not active");
+    }
+
+    if (amount == null
+            || amount.signum() <= 0
+            || amount.scale() > 2) {
+
+        throw new BusinessException("Invalid withdrawal amount");
+    }
+
+    if (balance.compareTo(amount) < 0) {
+        throw new BusinessException("Insufficient balance");
+    }
+
+    this.balance = balance.subtract(amount);
+}
 }

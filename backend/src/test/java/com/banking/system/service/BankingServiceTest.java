@@ -430,4 +430,313 @@ class BankingServiceTest {
                 exception.getMessage()
         );
     }
+    @Test
+void shouldWithdrawSuccessfully() {
+
+    Account account = createTestAccount(
+            "withdraw.success@example.com"
+    );
+
+    bankingService.deposit(
+            "TEST-WD-FUND-001",
+            account.getAccountId(),
+            new BigDecimal("5000.00")
+    );
+
+    Transaction transaction = bankingService.withdraw(
+            "TEST-WD-001",
+            account.getAccountId(),
+            new BigDecimal("1500.00")
+    );
+
+    assertNotNull(transaction.getTransactionId());
+
+    entityManager.flush();
+    entityManager.clear();
+
+    Account foundAccount = accountRepository
+            .findById(account.getAccountId())
+            .orElseThrow();
+
+    assertEquals(
+            0,
+            new BigDecimal("3500.00")
+                    .compareTo(foundAccount.getBalance())
+    );
+
+    BankingOperation operation = bankingOperationRepository
+            .findByRequestId("TEST-WD-001")
+            .orElseThrow();
+
+    assertEquals("WITHDRAWAL", operation.getOperationType());
+    assertEquals("SUCCESS", operation.getStatus());
+    assertNotNull(operation.getCompletedAt());
+
+    List<Transaction> transactions =
+            transactionRepository.findByOperation_OperationId(
+                    operation.getOperationId()
+            );
+
+    assertEquals(1, transactions.size());
+
+    Transaction foundTransaction = transactions.get(0);
+
+    assertEquals(
+            transaction.getTransactionId(),
+            foundTransaction.getTransactionId()
+    );
+
+    assertEquals(
+            account.getAccountId(),
+            foundTransaction.getAccount().getAccountId()
+    );
+
+    assertEquals("DEBIT", foundTransaction.getTransactionType());
+
+    assertEquals(
+            0,
+            new BigDecimal("1500.00")
+                    .compareTo(foundTransaction.getAmount())
+    );
+
+    assertEquals(
+            0,
+            new BigDecimal("3500.00")
+                    .compareTo(foundTransaction.getBalanceAfter())
+    );
+}
+@Test
+void shouldWithdrawEntireBalance() {
+
+    Account account = createTestAccount(
+            "withdraw.full@example.com"
+    );
+
+    bankingService.deposit(
+            "TEST-WD-FUND-002",
+            account.getAccountId(),
+            new BigDecimal("2000.00")
+    );
+
+    bankingService.withdraw(
+            "TEST-WD-002",
+            account.getAccountId(),
+            new BigDecimal("2000.00")
+    );
+
+    entityManager.flush();
+    entityManager.clear();
+
+    Account foundAccount = accountRepository
+            .findById(account.getAccountId())
+            .orElseThrow();
+
+    assertEquals(
+            0,
+            BigDecimal.ZERO.compareTo(foundAccount.getBalance())
+    );
+}
+@Test
+void shouldRejectInsufficientBalance() {
+
+    Account account = createTestAccount(
+            "withdraw.insufficient@example.com"
+    );
+
+    bankingService.deposit(
+            "TEST-WD-FUND-003",
+            account.getAccountId(),
+            new BigDecimal("1000.00")
+    );
+
+    BusinessException exception = assertThrows(
+            BusinessException.class,
+            () -> bankingService.withdraw(
+                    "TEST-WD-003",
+                    account.getAccountId(),
+                    new BigDecimal("1500.00")
+            )
+    );
+
+    assertEquals(
+            "Insufficient balance",
+            exception.getMessage()
+    );
+}
+@Test
+void shouldPreventDuplicateWithdrawal() {
+
+    Account account = createTestAccount(
+            "withdraw.duplicate@example.com"
+    );
+
+    bankingService.deposit(
+            "TEST-WD-FUND-004",
+            account.getAccountId(),
+            new BigDecimal("5000.00")
+    );
+
+    Transaction firstTransaction = bankingService.withdraw(
+            "TEST-WD-004",
+            account.getAccountId(),
+            new BigDecimal("1000.00")
+    );
+
+    entityManager.flush();
+    entityManager.clear();
+
+    Transaction secondTransaction = bankingService.withdraw(
+            "TEST-WD-004",
+            account.getAccountId(),
+            new BigDecimal("1000.00")
+    );
+
+    assertEquals(
+            firstTransaction.getTransactionId(),
+            secondTransaction.getTransactionId()
+    );
+
+    entityManager.flush();
+    entityManager.clear();
+
+    Account foundAccount = accountRepository
+            .findById(account.getAccountId())
+            .orElseThrow();
+
+    assertEquals(
+            0,
+            new BigDecimal("4000.00")
+                    .compareTo(foundAccount.getBalance())
+    );
+
+    BankingOperation operation = bankingOperationRepository
+            .findByRequestId("TEST-WD-004")
+            .orElseThrow();
+
+    assertEquals(
+            1,
+            transactionRepository.findByOperation_OperationId(
+                    operation.getOperationId()
+            ).size()
+    );
+}
+@Test
+void shouldRejectWithdrawalWithDifferentAmount() {
+
+    Account account = createTestAccount(
+            "withdraw.conflict@example.com"
+    );
+
+    bankingService.deposit(
+            "TEST-WD-FUND-005",
+            account.getAccountId(),
+            new BigDecimal("5000.00")
+    );
+
+    bankingService.withdraw(
+            "TEST-WD-005",
+            account.getAccountId(),
+            new BigDecimal("1000.00")
+    );
+
+    BusinessException exception = assertThrows(
+            BusinessException.class,
+            () -> bankingService.withdraw(
+                    "TEST-WD-005",
+                    account.getAccountId(),
+                    new BigDecimal("2000.00")
+            )
+    );
+
+    assertEquals(
+            "Request ID already used with different details",
+            exception.getMessage()
+    );
+}
+@Test
+void shouldRejectDepositRequestIdForWithdrawal() {
+
+    Account account = createTestAccount(
+            "withdraw.operation@example.com"
+    );
+
+    bankingService.deposit(
+            "TEST-WD-006",
+            account.getAccountId(),
+            new BigDecimal("5000.00")
+    );
+
+    BusinessException exception = assertThrows(
+            BusinessException.class,
+            () -> bankingService.withdraw(
+                    "TEST-WD-006",
+                    account.getAccountId(),
+                    new BigDecimal("5000.00")
+            )
+    );
+
+    assertEquals(
+            "Request ID already used for another operation",
+            exception.getMessage()
+    );
+}
+@Test
+void shouldRejectNegativeWithdrawalAmount() {
+
+    Account account = createTestAccount(
+            "withdraw.negative@example.com"
+    );
+
+    BusinessException exception = assertThrows(
+            BusinessException.class,
+            () -> bankingService.withdraw(
+                    "TEST-WD-007",
+                    account.getAccountId(),
+                    new BigDecimal("-500.00")
+            )
+    );
+
+    assertEquals(
+            "Invalid amount",
+            exception.getMessage()
+    );
+}
+@Test
+void shouldRejectWithdrawalFromFrozenAccount() {
+
+    Account account = createTestAccount(
+            "withdraw.frozen@example.com"
+    );
+
+    bankingService.deposit(
+            "TEST-WD-FUND-008",
+            account.getAccountId(),
+            new BigDecimal("5000.00")
+    );
+
+    entityManager.flush();
+
+    entityManager.createNativeQuery(
+            "UPDATE accounts SET status = 'FROZEN' " +
+            "WHERE account_id = :accountId"
+    )
+    .setParameter("accountId", account.getAccountId())
+    .executeUpdate();
+
+    entityManager.clear();
+
+    BusinessException exception = assertThrows(
+            BusinessException.class,
+            () -> bankingService.withdraw(
+                    "TEST-WD-008",
+                    account.getAccountId(),
+                    new BigDecimal("1000.00")
+            )
+    );
+
+    assertEquals(
+            "Account is not active",
+            exception.getMessage()
+    );
+}
 }
