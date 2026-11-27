@@ -1,12 +1,15 @@
 package com.banking.system.service;
 import com.banking.system.entity.Transaction;
-
+import com.banking.system.repository.InterestRecordRepository;
+import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import com.banking.system.entity.Account;
+import com.banking.system.entity.BankingOperation;
 import com.banking.system.exception.BusinessException;
 import com.banking.system.repository.AccountRepository;
 import com.banking.system.repository.BankingOperationRepository;
@@ -26,6 +29,11 @@ class BankingTransactionTest {
 
     @Autowired
     private BankingService bankingService;
+    @Autowired
+private InterestService interestService;
+
+@Autowired
+private InterestRecordRepository interestRecordRepository;
 
     @Autowired
     private AccountRepository accountRepository;
@@ -707,6 +715,209 @@ void shouldHandleConcurrentOppositeTransfers() throws Exception {
 
         accountRepository.deleteById(firstId);
         accountRepository.deleteById(secondId);
+    }
+}
+@Test
+void shouldRollbackFailedInterestCredit() {
+
+    String accountNumber = "TEST" + UUID.randomUUID()
+            .toString().replace("-", "").substring(0, 12);
+
+    BigDecimal maximumBalance =
+            new BigDecimal("99999999999999999.99");
+
+    LocalDate month = YearMonth.now().atDay(1);
+
+    Account account = new Account(
+            accountNumber, "SAVINGS", "INDIVIDUAL"
+    );
+
+    account.credit(maximumBalance);
+
+    Long accountId = accountRepository
+            .saveAndFlush(account).getAccountId();
+
+    String requestId = "INTEREST-" + accountId
+            + "-" + YearMonth.from(month);
+
+    try {
+
+        BusinessException exception = assertThrows(
+                BusinessException.class,
+                () -> interestService.processMonthlyInterest(
+                        accountId, month
+                )
+        );
+
+        assertEquals(
+                "Account balance limit exceeded",
+                exception.getMessage()
+        );
+
+        Account foundAccount = accountRepository
+                .findById(accountId).orElseThrow();
+
+        assertEquals(0, maximumBalance
+                .compareTo(foundAccount.getBalance()));
+
+        assertTrue(bankingOperationRepository
+                .findByRequestId(requestId).isEmpty());
+
+        assertTrue(interestRecordRepository
+                .findByAccount_AccountIdAndInterestMonth(
+                        accountId, month
+                ).isEmpty());
+
+        assertTrue(transactionRepository
+                .findByAccount_AccountIdOrderByTransactionIdDesc(
+                        accountId
+                ).isEmpty());
+
+    } finally {
+
+        interestRecordRepository.deleteAll(
+                interestRecordRepository
+                        .findByAccount_AccountIdOrderByInterestMonthDesc(
+                                accountId
+                        )
+        );
+
+        transactionRepository.deleteAll(
+                transactionRepository
+                        .findByAccount_AccountIdOrderByTransactionIdDesc(
+                                accountId
+                        )
+        );
+
+        bankingOperationRepository.findByRequestId(requestId)
+                .ifPresent(bankingOperationRepository::delete);
+
+        accountRepository.deleteById(accountId);
+    }
+}
+@Test
+void shouldPreventConcurrentDuplicateInterest()
+        throws Exception {
+
+    String accountNumber = "TEST" + UUID.randomUUID()
+            .toString().replace("-", "").substring(0, 12);
+
+    LocalDate month = YearMonth.now().atDay(1);
+
+    Account account = new Account(
+            accountNumber, "SAVINGS", "INDIVIDUAL"
+    );
+
+    account.credit(new BigDecimal("30000.00"));
+
+    Long accountId = accountRepository
+            .saveAndFlush(account).getAccountId();
+
+    String requestId = "INTEREST-" + accountId
+            + "-" + YearMonth.from(month);
+
+    ExecutorService executor =
+            Executors.newFixedThreadPool(2);
+
+    CountDownLatch ready = new CountDownLatch(2);
+    CountDownLatch start = new CountDownLatch(1);
+
+    try {
+
+        Future<Long> first = executor.submit(() -> {
+
+            ready.countDown();
+
+            if (!start.await(10, TimeUnit.SECONDS)) {
+                throw new IllegalStateException("Start timed out");
+            }
+
+            return interestService
+                    .processMonthlyInterest(accountId, month)
+                    .getInterestRecordId();
+        });
+
+        Future<Long> second = executor.submit(() -> {
+
+            ready.countDown();
+
+            if (!start.await(10, TimeUnit.SECONDS)) {
+                throw new IllegalStateException("Start timed out");
+            }
+
+            return interestService
+                    .processMonthlyInterest(accountId, month)
+                    .getInterestRecordId();
+        });
+
+        assertTrue(ready.await(10, TimeUnit.SECONDS));
+
+        start.countDown();
+
+        Long firstRecordId =
+                first.get(20, TimeUnit.SECONDS);
+
+        Long secondRecordId =
+                second.get(20, TimeUnit.SECONDS);
+
+        assertNotNull(firstRecordId);
+        assertEquals(firstRecordId, secondRecordId);
+
+        Account foundAccount = accountRepository
+                .findById(accountId).orElseThrow();
+
+        assertEquals(0, new BigDecimal("30100.00")
+                .compareTo(foundAccount.getBalance()));
+
+        assertEquals(1, interestRecordRepository
+                .findByAccount_AccountIdOrderByInterestMonthDesc(
+                        accountId
+                ).size());
+
+        BankingOperation operation =
+                bankingOperationRepository
+                        .findByRequestId(requestId)
+                        .orElseThrow();
+
+        assertEquals("SUCCESS", operation.getStatus());
+
+        assertEquals(1, transactionRepository
+                .findByOperation_OperationId(
+                        operation.getOperationId()
+                ).size());
+
+    } finally {
+
+        start.countDown();
+
+        executor.shutdownNow();
+
+        if (!executor.awaitTermination(
+                30, TimeUnit.SECONDS)) {
+
+            throw new IllegalStateException(
+                    "Workers did not terminate; cleanup unsafe"
+            );
+        }
+
+        interestRecordRepository.deleteAll(
+                interestRecordRepository
+                        .findByAccount_AccountIdOrderByInterestMonthDesc(
+                                accountId
+                        )
+        );
+
+        transactionRepository.deleteAll(
+                transactionRepository
+                        .findByAccount_AccountIdOrderByTransactionIdDesc(
+                                accountId
+                        )
+        );
+
+        bankingOperationRepository.findByRequestId(requestId)
+                .ifPresent(bankingOperationRepository::delete);
+
+        accountRepository.deleteById(accountId);
     }
 }
 }
