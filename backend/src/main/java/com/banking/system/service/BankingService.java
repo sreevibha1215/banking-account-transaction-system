@@ -250,4 +250,167 @@ public Transaction withdraw(
 
     return savedTransaction;
 }
+private void validateTransferRequest(
+        String requestId,
+        Long senderAccountId,
+        Long receiverAccountId,
+        BigDecimal amount) {
+
+    validateRequest(requestId, senderAccountId, amount);
+
+    if (receiverAccountId == null || receiverAccountId <= 0) {
+        throw new BusinessException("Invalid receiver account ID");
+    }
+
+    if (senderAccountId.equals(receiverAccountId)) {
+        throw new BusinessException(
+                "Cannot transfer to the same account"
+        );
+    }
+}
+private List<Transaction> handleExistingTransfer(
+        BankingOperation operation,
+        Long senderAccountId,
+        Long receiverAccountId,
+        BigDecimal amount) {
+
+    if (!"TRANSFER".equals(operation.getOperationType())) {
+        throw new BusinessException(
+                "Request ID already used for another operation"
+        );
+    }
+
+    if (!"SUCCESS".equals(operation.getStatus())) {
+        throw new BusinessException(
+                "Existing operation is not successful"
+        );
+    }
+
+    List<Transaction> transactions =
+            transactionRepository.findByOperation_OperationId(
+                    operation.getOperationId()
+            );
+
+    if (transactions.size() != 2) {
+        throw new BusinessException(
+                "Invalid existing transfer transactions"
+        );
+    }
+
+    Transaction debitTransaction = transactions.stream()
+            .filter(t -> "DEBIT".equals(t.getTransactionType()))
+            .findFirst()
+            .orElseThrow(() -> new BusinessException(
+                    "Missing transfer debit transaction"
+            ));
+
+    Transaction creditTransaction = transactions.stream()
+            .filter(t -> "CREDIT".equals(t.getTransactionType()))
+            .findFirst()
+            .orElseThrow(() -> new BusinessException(
+                    "Missing transfer credit transaction"
+            ));
+
+    if (!senderAccountId.equals(
+                debitTransaction.getAccount().getAccountId())
+            || !receiverAccountId.equals(
+                creditTransaction.getAccount().getAccountId())
+            || amount.compareTo(debitTransaction.getAmount()) != 0
+            || amount.compareTo(creditTransaction.getAmount()) != 0) {
+
+        throw new BusinessException(
+                "Request ID already used with different details"
+        );
+    }
+
+    return List.of(debitTransaction, creditTransaction);
+}
+@Transactional
+public List<Transaction> transfer(
+        String requestId,
+        Long senderAccountId,
+        Long receiverAccountId,
+        BigDecimal amount) {
+
+    validateTransferRequest(
+            requestId,
+            senderAccountId,
+            receiverAccountId,
+            amount
+    );
+
+    Long firstAccountId = Math.min(
+            senderAccountId, receiverAccountId
+    );
+
+    Long secondAccountId = Math.max(
+            senderAccountId, receiverAccountId
+    );
+
+    Account firstAccount = accountRepository
+            .findByIdForUpdate(firstAccountId)
+            .orElseThrow(() ->
+                    new BusinessException("Account not found")
+            );
+
+    Account secondAccount = accountRepository
+            .findByIdForUpdate(secondAccountId)
+            .orElseThrow(() ->
+                    new BusinessException("Account not found")
+            );
+
+    Account sender = senderAccountId.equals(firstAccountId)
+            ? firstAccount : secondAccount;
+
+    Account receiver = receiverAccountId.equals(firstAccountId)
+            ? firstAccount : secondAccount;
+
+    Optional<BankingOperation> existingOperation =
+            bankingOperationRepository.findByRequestId(requestId);
+
+    if (existingOperation.isPresent()) {
+        return handleExistingTransfer(
+                existingOperation.get(),
+                senderAccountId,
+                receiverAccountId,
+                amount
+        );
+    }
+
+    BankingOperation operation =
+            new BankingOperation(requestId, "TRANSFER");
+
+    BankingOperation savedOperation =
+            bankingOperationRepository.saveAndFlush(operation);
+
+    sender.debit(amount);
+
+    receiver.credit(amount);
+
+    Transaction debitTransaction = new Transaction(
+            savedOperation,
+            sender,
+            "DEBIT",
+            amount,
+            sender.getBalance()
+    );
+
+    Transaction creditTransaction = new Transaction(
+            savedOperation,
+            receiver,
+            "CREDIT",
+            amount,
+            receiver.getBalance()
+    );
+
+    Transaction savedDebit =
+            transactionRepository.save(debitTransaction);
+
+    Transaction savedCredit =
+            transactionRepository.save(creditTransaction);
+
+    savedOperation.markSuccess();
+
+    return List.of(savedDebit, savedCredit);
+}
 }

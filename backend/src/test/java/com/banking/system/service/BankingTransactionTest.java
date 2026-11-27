@@ -468,4 +468,245 @@ private boolean attemptWithdrawal(
         return false;
     }
 }
+@Test
+void shouldRollbackTransferWhenReceiverCreditFails() {
+
+    String senderNumber = "TEST" + UUID.randomUUID()
+            .toString().replace("-", "").substring(0, 12);
+
+    String receiverNumber = "TEST" + UUID.randomUUID()
+            .toString().replace("-", "").substring(0, 12);
+
+    String requestId = "TEST-TRF-ROLLBACK-" + UUID.randomUUID();
+
+    BigDecimal maximumBalance =
+            new BigDecimal("99999999999999999.99");
+
+    Account sender = new Account(
+            senderNumber, "SAVINGS", "INDIVIDUAL"
+    );
+
+    Account receiver = new Account(
+            receiverNumber, "SAVINGS", "INDIVIDUAL"
+    );
+
+    sender.credit(new BigDecimal("5000.00"));
+    receiver.credit(maximumBalance);
+
+    Long senderId = accountRepository
+            .saveAndFlush(sender).getAccountId();
+
+    Long receiverId = accountRepository
+            .saveAndFlush(receiver).getAccountId();
+
+    try {
+
+        BusinessException exception = assertThrows(
+                BusinessException.class,
+                () -> bankingService.transfer(
+                        requestId,
+                        senderId,
+                        receiverId,
+                        new BigDecimal("1000.00")
+                )
+        );
+
+        assertEquals(
+                "Account balance limit exceeded",
+                exception.getMessage()
+        );
+
+        Account foundSender = accountRepository
+                .findById(senderId).orElseThrow();
+
+        Account foundReceiver = accountRepository
+                .findById(receiverId).orElseThrow();
+
+        assertEquals(0, new BigDecimal("5000.00")
+                .compareTo(foundSender.getBalance()));
+
+        assertEquals(0, maximumBalance
+                .compareTo(foundReceiver.getBalance()));
+
+        assertTrue(bankingOperationRepository
+                .findByRequestId(requestId).isEmpty());
+
+        assertTrue(transactionRepository
+                .findByAccount_AccountIdOrderByTransactionIdDesc(
+                        senderId
+                ).isEmpty());
+
+        assertTrue(transactionRepository
+                .findByAccount_AccountIdOrderByTransactionIdDesc(
+                        receiverId
+                ).isEmpty());
+
+    } finally {
+
+        transactionRepository.deleteAll(
+                transactionRepository
+                        .findByAccount_AccountIdOrderByTransactionIdDesc(
+                                senderId
+                        )
+        );
+
+        transactionRepository.deleteAll(
+                transactionRepository
+                        .findByAccount_AccountIdOrderByTransactionIdDesc(
+                                receiverId
+                        )
+        );
+
+        bankingOperationRepository.findByRequestId(requestId)
+                .ifPresent(bankingOperationRepository::delete);
+
+        accountRepository.deleteById(senderId);
+        accountRepository.deleteById(receiverId);
+    }
+}
+@Test
+void shouldHandleConcurrentOppositeTransfers() throws Exception {
+
+    String firstNumber = "TEST" + UUID.randomUUID()
+            .toString().replace("-", "").substring(0, 12);
+
+    String secondNumber = "TEST" + UUID.randomUUID()
+            .toString().replace("-", "").substring(0, 12);
+
+    String firstRequestId = "TEST-TRF-CONCURRENT-" + UUID.randomUUID();
+    String secondRequestId = "TEST-TRF-CONCURRENT-" + UUID.randomUUID();
+
+    Account firstAccount = new Account(
+            firstNumber, "SAVINGS", "INDIVIDUAL"
+    );
+
+    Account secondAccount = new Account(
+            secondNumber, "SAVINGS", "INDIVIDUAL"
+    );
+
+    firstAccount.credit(new BigDecimal("5000.00"));
+    secondAccount.credit(new BigDecimal("5000.00"));
+
+    Long firstId = accountRepository
+            .saveAndFlush(firstAccount).getAccountId();
+
+    Long secondId = accountRepository
+            .saveAndFlush(secondAccount).getAccountId();
+
+    ExecutorService executor = Executors.newFixedThreadPool(2);
+
+    CountDownLatch ready = new CountDownLatch(2);
+    CountDownLatch start = new CountDownLatch(1);
+
+    try {
+
+        Future<Integer> first = executor.submit(() -> {
+
+            ready.countDown();
+
+            if (!start.await(10, TimeUnit.SECONDS)) {
+                throw new IllegalStateException("Start timed out");
+            }
+
+            return bankingService.transfer(
+                    firstRequestId,
+                    firstId,
+                    secondId,
+                    new BigDecimal("1000.00")
+            ).size();
+        });
+
+        Future<Integer> second = executor.submit(() -> {
+
+            ready.countDown();
+
+            if (!start.await(10, TimeUnit.SECONDS)) {
+                throw new IllegalStateException("Start timed out");
+            }
+
+            return bankingService.transfer(
+                    secondRequestId,
+                    secondId,
+                    firstId,
+                    new BigDecimal("500.00")
+            ).size();
+        });
+
+        assertTrue(ready.await(10, TimeUnit.SECONDS));
+
+        start.countDown();
+
+        assertEquals(2, first.get(20, TimeUnit.SECONDS).intValue());
+        assertEquals(2, second.get(20, TimeUnit.SECONDS).intValue());
+
+        Account foundFirst = accountRepository
+                .findById(firstId).orElseThrow();
+
+        Account foundSecond = accountRepository
+                .findById(secondId).orElseThrow();
+
+        assertEquals(0, new BigDecimal("4500.00")
+                .compareTo(foundFirst.getBalance()));
+
+        assertEquals(0, new BigDecimal("5500.00")
+                .compareTo(foundSecond.getBalance()));
+
+        assertEquals(0, new BigDecimal("10000.00")
+                .compareTo(foundFirst.getBalance()
+                        .add(foundSecond.getBalance())));
+
+        assertEquals(2, transactionRepository
+                .findByAccount_AccountIdOrderByTransactionIdDesc(
+                        firstId
+                ).size());
+
+        assertEquals(2, transactionRepository
+                .findByAccount_AccountIdOrderByTransactionIdDesc(
+                        secondId
+                ).size());
+
+        assertEquals("SUCCESS", bankingOperationRepository
+                .findByRequestId(firstRequestId)
+                .orElseThrow().getStatus());
+
+        assertEquals("SUCCESS", bankingOperationRepository
+                .findByRequestId(secondRequestId)
+                .orElseThrow().getStatus());
+
+    } finally {
+
+        start.countDown();
+
+        executor.shutdownNow();
+
+        if (!executor.awaitTermination(30, TimeUnit.SECONDS)) {
+            throw new IllegalStateException(
+                    "Workers did not terminate; cleanup unsafe"
+            );
+        }
+
+        transactionRepository.deleteAll(
+                transactionRepository
+                        .findByAccount_AccountIdOrderByTransactionIdDesc(
+                                firstId
+                        )
+        );
+
+        transactionRepository.deleteAll(
+                transactionRepository
+                        .findByAccount_AccountIdOrderByTransactionIdDesc(
+                                secondId
+                        )
+        );
+
+        bankingOperationRepository.findByRequestId(firstRequestId)
+                .ifPresent(bankingOperationRepository::delete);
+
+        bankingOperationRepository.findByRequestId(secondRequestId)
+                .ifPresent(bankingOperationRepository::delete);
+
+        accountRepository.deleteById(firstId);
+        accountRepository.deleteById(secondId);
+    }
+}
 }

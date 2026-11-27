@@ -739,4 +739,372 @@ void shouldRejectWithdrawalFromFrozenAccount() {
             exception.getMessage()
     );
 }
+@Test
+void shouldTransferSuccessfully() {
+
+    Account sender = createTestAccount(
+            "transfer.sender@example.com"
+    );
+
+    Account receiver = createTestAccount(
+            "transfer.receiver@example.com"
+    );
+
+    bankingService.deposit(
+            "TEST-TRF-FUND-001-A",
+            sender.getAccountId(),
+            new BigDecimal("10000.00")
+    );
+
+    bankingService.deposit(
+            "TEST-TRF-FUND-001-B",
+            receiver.getAccountId(),
+            new BigDecimal("5000.00")
+    );
+
+    List<Transaction> result = bankingService.transfer(
+            "TEST-TRF-001",
+            sender.getAccountId(),
+            receiver.getAccountId(),
+            new BigDecimal("3000.00")
+    );
+
+    assertEquals(2, result.size());
+
+    entityManager.flush();
+    entityManager.clear();
+
+    Account foundSender = accountRepository
+            .findById(sender.getAccountId())
+            .orElseThrow();
+
+    Account foundReceiver = accountRepository
+            .findById(receiver.getAccountId())
+            .orElseThrow();
+
+    assertEquals(
+            0,
+            new BigDecimal("7000.00")
+                    .compareTo(foundSender.getBalance())
+    );
+
+    assertEquals(
+            0,
+            new BigDecimal("8000.00")
+                    .compareTo(foundReceiver.getBalance())
+    );
+
+    assertEquals(
+            0,
+            new BigDecimal("15000.00").compareTo(
+                    foundSender.getBalance()
+                            .add(foundReceiver.getBalance())
+            )
+    );
+
+    BankingOperation operation = bankingOperationRepository
+            .findByRequestId("TEST-TRF-001")
+            .orElseThrow();
+
+    assertEquals("TRANSFER", operation.getOperationType());
+    assertEquals("SUCCESS", operation.getStatus());
+    assertNotNull(operation.getCompletedAt());
+
+    List<Transaction> transactions =
+            transactionRepository.findByOperation_OperationId(
+                    operation.getOperationId()
+            );
+
+    assertEquals(2, transactions.size());
+
+    Transaction debit = transactions.stream()
+            .filter(t -> "DEBIT".equals(t.getTransactionType()))
+            .findFirst()
+            .orElseThrow();
+
+    Transaction credit = transactions.stream()
+            .filter(t -> "CREDIT".equals(t.getTransactionType()))
+            .findFirst()
+            .orElseThrow();
+
+    assertEquals(
+            sender.getAccountId(),
+            debit.getAccount().getAccountId()
+    );
+
+    assertEquals(
+            receiver.getAccountId(),
+            credit.getAccount().getAccountId()
+    );
+
+    assertEquals(0, new BigDecimal("3000.00")
+            .compareTo(debit.getAmount()));
+
+    assertEquals(0, new BigDecimal("3000.00")
+            .compareTo(credit.getAmount()));
+
+    assertEquals(0, new BigDecimal("7000.00")
+            .compareTo(debit.getBalanceAfter()));
+
+    assertEquals(0, new BigDecimal("8000.00")
+            .compareTo(credit.getBalanceAfter()));
+
+    assertEquals(debit.getTransactionId(),
+            result.get(0).getTransactionId());
+
+    assertEquals(credit.getTransactionId(),
+            result.get(1).getTransactionId());
+}
+@Test
+void shouldTransferFromHigherToLowerAccountId() {
+
+    Account receiver = createTestAccount(
+            "transfer.reverse.receiver@example.com"
+    );
+
+    Account sender = createTestAccount(
+            "transfer.reverse.sender@example.com"
+    );
+
+    assertTrue(
+            sender.getAccountId() > receiver.getAccountId()
+    );
+
+    bankingService.deposit(
+            "TEST-TRF-FUND-002",
+            sender.getAccountId(),
+            new BigDecimal("5000.00")
+    );
+
+    bankingService.transfer(
+            "TEST-TRF-002",
+            sender.getAccountId(),
+            receiver.getAccountId(),
+            new BigDecimal("2000.00")
+    );
+
+    entityManager.flush();
+    entityManager.clear();
+
+    Account foundSender = accountRepository
+            .findById(sender.getAccountId())
+            .orElseThrow();
+
+    Account foundReceiver = accountRepository
+            .findById(receiver.getAccountId())
+            .orElseThrow();
+
+    assertEquals(0, new BigDecimal("3000.00")
+            .compareTo(foundSender.getBalance()));
+
+    assertEquals(0, new BigDecimal("2000.00")
+            .compareTo(foundReceiver.getBalance()));
+}
+@Test
+void shouldPreventDuplicateTransfer() {
+
+    Account sender = createTestAccount(
+            "transfer.duplicate.sender@example.com"
+    );
+
+    Account receiver = createTestAccount(
+            "transfer.duplicate.receiver@example.com"
+    );
+
+    bankingService.deposit(
+            "TEST-TRF-FUND-003",
+            sender.getAccountId(),
+            new BigDecimal("5000.00")
+    );
+
+    List<Transaction> firstResult = bankingService.transfer(
+            "TEST-TRF-003",
+            sender.getAccountId(),
+            receiver.getAccountId(),
+            new BigDecimal("1000.00")
+    );
+
+    entityManager.flush();
+    entityManager.clear();
+
+    List<Transaction> secondResult = bankingService.transfer(
+            "TEST-TRF-003",
+            sender.getAccountId(),
+            receiver.getAccountId(),
+            new BigDecimal("1000.00")
+    );
+
+    assertEquals(2, firstResult.size());
+    assertEquals(2, secondResult.size());
+
+    assertEquals(
+            firstResult.get(0).getTransactionId(),
+            secondResult.get(0).getTransactionId()
+    );
+
+    assertEquals(
+            firstResult.get(1).getTransactionId(),
+            secondResult.get(1).getTransactionId()
+    );
+
+    entityManager.flush();
+    entityManager.clear();
+
+    Account foundSender = accountRepository
+            .findById(sender.getAccountId())
+            .orElseThrow();
+
+    Account foundReceiver = accountRepository
+            .findById(receiver.getAccountId())
+            .orElseThrow();
+
+    assertEquals(0, new BigDecimal("4000.00")
+            .compareTo(foundSender.getBalance()));
+
+    assertEquals(0, new BigDecimal("1000.00")
+            .compareTo(foundReceiver.getBalance()));
+
+    BankingOperation operation = bankingOperationRepository
+            .findByRequestId("TEST-TRF-003")
+            .orElseThrow();
+
+    assertEquals(
+            2,
+            transactionRepository.findByOperation_OperationId(
+                    operation.getOperationId()
+            ).size()
+    );
+}
+@Test
+void shouldRejectSameAccountTransfer() {
+
+    Account account = createTestAccount(
+            "transfer.same@example.com"
+    );
+
+    BusinessException exception = assertThrows(
+            BusinessException.class,
+            () -> bankingService.transfer(
+                    "TEST-TRF-004",
+                    account.getAccountId(),
+                    account.getAccountId(),
+                    new BigDecimal("1000.00")
+            )
+    );
+
+    assertEquals(
+            "Cannot transfer to the same account",
+            exception.getMessage()
+    );
+}
+@Test
+void shouldRejectTransferWithInsufficientBalance() {
+
+    Account sender = createTestAccount(
+            "transfer.insufficient.sender@example.com"
+    );
+
+    Account receiver = createTestAccount(
+            "transfer.insufficient.receiver@example.com"
+    );
+
+    bankingService.deposit(
+            "TEST-TRF-FUND-005",
+            sender.getAccountId(),
+            new BigDecimal("1000.00")
+    );
+
+    BusinessException exception = assertThrows(
+            BusinessException.class,
+            () -> bankingService.transfer(
+                    "TEST-TRF-005",
+                    sender.getAccountId(),
+                    receiver.getAccountId(),
+                    new BigDecimal("2000.00")
+            )
+    );
+
+    assertEquals(
+            "Insufficient balance",
+            exception.getMessage()
+    );
+}
+@Test
+void shouldRejectTransferWithDifferentAmount() {
+
+    Account sender = createTestAccount(
+            "transfer.conflict.sender@example.com"
+    );
+
+    Account receiver = createTestAccount(
+            "transfer.conflict.receiver@example.com"
+    );
+
+    bankingService.deposit(
+            "TEST-TRF-FUND-006",
+            sender.getAccountId(),
+            new BigDecimal("5000.00")
+    );
+
+    bankingService.transfer(
+            "TEST-TRF-006",
+            sender.getAccountId(),
+            receiver.getAccountId(),
+            new BigDecimal("1000.00")
+    );
+
+    BusinessException exception = assertThrows(
+            BusinessException.class,
+            () -> bankingService.transfer(
+                    "TEST-TRF-006",
+                    sender.getAccountId(),
+                    receiver.getAccountId(),
+                    new BigDecimal("2000.00")
+            )
+    );
+
+    assertEquals(
+            "Request ID already used with different details",
+            exception.getMessage()
+    );
+}
+@Test
+void shouldRejectReversedTransferWithSameRequestId() {
+
+    Account sender = createTestAccount(
+            "transfer.reversed.sender@example.com"
+    );
+
+    Account receiver = createTestAccount(
+            "transfer.reversed.receiver@example.com"
+    );
+
+    bankingService.deposit(
+            "TEST-TRF-FUND-007",
+            sender.getAccountId(),
+            new BigDecimal("5000.00")
+    );
+
+    bankingService.transfer(
+            "TEST-TRF-007",
+            sender.getAccountId(),
+            receiver.getAccountId(),
+            new BigDecimal("1000.00")
+    );
+
+    BusinessException exception = assertThrows(
+            BusinessException.class,
+            () -> bankingService.transfer(
+                    "TEST-TRF-007",
+                    receiver.getAccountId(),
+                    sender.getAccountId(),
+                    new BigDecimal("1000.00")
+            )
+    );
+
+    assertEquals(
+            "Request ID already used with different details",
+            exception.getMessage()
+    );
+}
 }
