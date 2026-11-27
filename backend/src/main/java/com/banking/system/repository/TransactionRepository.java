@@ -13,4 +13,8 @@ public interface TransactionRepository
         findByAccount_AccountIdOrderByTransactionIdDesc(
                 Long accountId
         );
+
+    List<Transaction> findByOperation_OperationId(
+            Long operationId
+    );
 }

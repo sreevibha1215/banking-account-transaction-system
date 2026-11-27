@@ -1,6 +1,5 @@
-
 package com.banking.system.entity;
-
+import com.banking.system.exception.BusinessException;
 import java.time.OffsetDateTime;
 
 import jakarta.persistence.Column;
@@ -70,5 +69,17 @@ public OffsetDateTime getCreatedAt() {
 public OffsetDateTime getCompletedAt() {
     return completedAt;
 }
+
+    public void markSuccess() {
+
+        if (!"PENDING".equals(status)) {
+            throw new BusinessException(
+                    "Operation is not pending"
+            );
+        }
+
+        this.status = "SUCCESS";
+        this.completedAt = OffsetDateTime.now();
+    }
 
 }

@@ -1,5 +1,6 @@
-
 package com.banking.system.entity;
+import com.banking.system.exception.BusinessException;
+
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
@@ -78,5 +79,33 @@ public String getStatus() {
 public OffsetDateTime getCreatedAt() {
     return createdAt;
 }
+
+    public void credit(BigDecimal amount) {
+
+        if (!"ACTIVE".equals(status)) {
+            throw new BusinessException(
+                    "Account is not active"
+            );
+        }
+
+        if (amount == null
+                || amount.signum() <= 0
+                || amount.scale() > 2) {
+            throw new BusinessException(
+                    "Invalid deposit amount"
+            );
+        }
+
+        BigDecimal updatedBalance = balance.add(amount);
+
+        if (updatedBalance.compareTo(
+                new BigDecimal("99999999999999999.99")) > 0) {
+            throw new BusinessException(
+                    "Account balance limit exceeded"
+            );
+        }
+
+        this.balance = updatedBalance;
+    }
 
 }
