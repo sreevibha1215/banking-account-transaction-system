@@ -1,1 +1,119 @@
-<p>customers works!</p>
+<h2>Customer Management</h2>
+
+<section class="form-card">
+
+  <h3>Register Customer</h3>
+
+  <form
+    [formGroup]="registrationForm"
+    (ngSubmit)="registerCustomer()">
+
+    <label for="fullName">Full Name</label>
+    <input
+      id="fullName"
+      type="text"
+      formControlName="fullName"
+      placeholder="Enter full name">
+
+    <label for="email">Email Address</label>
+    <input
+      id="email"
+      type="email"
+      formControlName="email"
+      placeholder="Enter email address">
+
+    <label for="phoneNumber">Phone Number</label>
+    <input
+      id="phoneNumber"
+      type="tel"
+      formControlName="phoneNumber"
+      placeholder="Enter phone number">
+
+    <label for="customerType">Customer Type</label>
+    <select
+      id="customerType"
+      formControlName="customerType">
+
+      <option value="RESIDENT">Resident</option>
+      <option value="NRI">NRI</option>
+
+    </select>
+
+    <button type="submit" [disabled]="registering()">
+      {{ registering() ? 'Registering...' : 'Register Customer' }}
+    </button>
+
+  </form>
+
+  @if (registrationError()) {
+    <p class="error">{{ registrationError() }}</p>
+  }
+
+  @if (registeredCustomer(); as customer) {
+
+    <div class="success">
+      <h3>Customer Registered Successfully</h3>
+
+      <p>Customer ID: {{ customer.customerId }}</p>
+      <p>Name: {{ customer.fullName }}</p>
+      <p>Email: {{ customer.email }}</p>
+      <p>Customer Type: {{ customer.customerType }}</p>
+      <p>KYC Status: {{ customer.kycStatus }}</p>
+    </div>
+
+  }
+
+</section>
+<section class="form-card">
+
+  <h3>KYC Verification</h3>
+
+  <form
+    [formGroup]="kycForm"
+    (ngSubmit)="updateKyc()">
+
+    <label for="kycCustomerId">Customer ID</label>
+
+    <input
+      id="kycCustomerId"
+      type="number"
+      formControlName="customerId"
+      min="1"
+      step="1">
+
+    <label for="kycStatus">KYC Status</label>
+
+    <select
+      id="kycStatus"
+      formControlName="kycStatus">
+
+      <option value="VERIFIED">Verified</option>
+      <option value="REJECTED">Rejected</option>
+
+    </select>
+
+    <button type="submit" [disabled]="updatingKyc()">
+      {{ updatingKyc() ? 'Updating...' : 'Update KYC' }}
+    </button>
+
+  </form>
+
+  @if (kycError()) {
+    <p class="error">{{ kycError() }}</p>
+  }
+
+  @if (updatedCustomer(); as customer) {
+
+    <div class="success">
+
+      <h3>KYC Updated Successfully</h3>
+
+      <p>Customer ID: {{ customer.customerId }}</p>
+      <p>Name: {{ customer.fullName }}</p>
+      <p>KYC Status: {{ customer.kycStatus }}</p>
+
+    </div>
+
+  }
+
+</section>
