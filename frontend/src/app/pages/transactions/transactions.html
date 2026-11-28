@@ -1,1 +1,292 @@
-<p>transactions works!</p>
+<h2>Banking Transactions</h2>
+
+<!-- ACTIVE OPERATION NOTICE -->
+
+@if (activeOperation(); as operation) {
+
+  <p class="operation-notice">
+    Active operation: {{ operation }}.
+    Resolve this operation before starting another.
+  </p>
+
+}
+
+<!-- ======================================
+     DEPOSIT SECTION
+======================================= -->
+
+<section class="form-card">
+
+  <h3>Deposit Money</h3>
+
+  <form
+    [formGroup]="depositForm"
+    (ngSubmit)="deposit()">
+
+    <label for="depositAccountId">
+      Account ID
+    </label>
+
+    <input
+      id="depositAccountId"
+      type="number"
+      formControlName="accountId"
+      min="1"
+      step="1">
+
+    <label for="depositAmount">
+      Amount (₹)
+    </label>
+
+    <input
+      id="depositAmount"
+      type="number"
+      formControlName="amount"
+      min="0.01"
+      step="0.01">
+
+    <button
+      type="submit"
+      [disabled]="depositBlocked()">
+
+      {{ depositing() ?
+         'Processing...' : 'Deposit Money' }}
+
+    </button>
+
+  </form>
+
+  @if (depositError()) {
+
+    <p class="error">
+      {{ depositError() }}
+    </p>
+
+  }
+
+  @if (depositResult(); as transaction) {
+
+    <div class="success">
+
+      <h3>Deposit Successful</h3>
+
+      <p>Transaction ID: {{ transaction.transactionId }}</p>
+
+      <p>Operation ID: {{ transaction.operationId }}</p>
+
+      <p>Account ID: {{ transaction.accountId }}</p>
+
+      <p>Type: {{ transaction.transactionType }}</p>
+
+      <p>
+        Amount:
+        ₹{{ transaction.amount | number:'1.2-2' }}
+      </p>
+
+      <p>
+        Updated Balance:
+        ₹{{ transaction.balanceAfter | number:'1.2-2' }}
+      </p>
+
+    </div>
+
+  }
+
+</section>
+
+<!-- ======================================
+     WITHDRAWAL SECTION
+======================================= -->
+
+<section class="form-card">
+
+  <h3>Withdraw Money</h3>
+
+  <form
+    [formGroup]="withdrawalForm"
+    (ngSubmit)="withdraw()">
+
+    <label for="withdrawalAccountId">
+      Account ID
+    </label>
+
+    <input
+      id="withdrawalAccountId"
+      type="number"
+      formControlName="accountId"
+      min="1"
+      step="1">
+
+    <label for="withdrawalAmount">
+      Amount (₹)
+    </label>
+
+    <input
+      id="withdrawalAmount"
+      type="number"
+      formControlName="amount"
+      min="0.01"
+      step="0.01">
+
+    <button
+      type="submit"
+      [disabled]="withdrawalBlocked()">
+
+      {{ withdrawing() ?
+         'Processing...' : 'Withdraw Money' }}
+
+    </button>
+
+  </form>
+
+  @if (withdrawalError()) {
+
+    <p class="error">
+      {{ withdrawalError() }}
+    </p>
+
+  }
+
+  @if (withdrawalResult(); as transaction) {
+
+    <div class="success">
+
+      <h3>Withdrawal Successful</h3>
+
+      <p>Transaction ID: {{ transaction.transactionId }}</p>
+
+      <p>Operation ID: {{ transaction.operationId }}</p>
+
+      <p>Account ID: {{ transaction.accountId }}</p>
+
+      <p>Type: {{ transaction.transactionType }}</p>
+
+      <p>
+        Amount:
+        ₹{{ transaction.amount | number:'1.2-2' }}
+      </p>
+
+      <p>
+        Updated Balance:
+        ₹{{ transaction.balanceAfter | number:'1.2-2' }}
+      </p>
+
+    </div>
+
+  }
+
+</section>
+
+<!-- ======================================
+     FUND TRANSFER SECTION
+======================================= -->
+
+<section class="form-card">
+
+  <h3>Transfer Money</h3>
+
+  <form
+    [formGroup]="transferForm"
+    (ngSubmit)="transfer()">
+
+    <label for="senderAccountId">
+      Sender Account ID
+    </label>
+
+    <input
+      id="senderAccountId"
+      type="number"
+      formControlName="senderAccountId"
+      min="1"
+      step="1">
+
+    <label for="receiverAccountId">
+      Receiver Account ID
+    </label>
+
+    <input
+      id="receiverAccountId"
+      type="number"
+      formControlName="receiverAccountId"
+      min="1"
+      step="1">
+
+    <label for="transferAmount">
+      Amount (₹)
+    </label>
+
+    <input
+      id="transferAmount"
+      type="number"
+      formControlName="amount"
+      min="0.01"
+      step="0.01">
+
+    <button
+      type="submit"
+      [disabled]="transferBlocked()">
+
+      {{ transferring() ?
+         'Processing...' : 'Transfer Money' }}
+
+    </button>
+
+  </form>
+
+  @if (transferError()) {
+
+    <p class="error">
+      {{ transferError() }}
+    </p>
+
+  }
+
+  @if (transferResult().length > 0) {
+
+    <div class="success">
+
+      <h3>Transfer Successful</h3>
+
+      @for (
+        transaction of transferResult();
+        track transaction.transactionId
+      ) {
+
+        <div class="transaction-receipt">
+
+          <h4>{{ transaction.transactionType }}</h4>
+
+          <p>
+            Transaction ID:
+            {{ transaction.transactionId }}
+          </p>
+
+          <p>
+            Operation ID:
+            {{ transaction.operationId }}
+          </p>
+
+          <p>
+            Account ID:
+            {{ transaction.accountId }}
+          </p>
+
+          <p>
+            Amount:
+            ₹{{ transaction.amount | number:'1.2-2' }}
+          </p>
+
+          <p>
+            Updated Balance:
+            ₹{{ transaction.balanceAfter | number:'1.2-2' }}
+          </p>
+
+        </div>
+
+      }
+
+    </div>
+
+  }
+
+</section>
