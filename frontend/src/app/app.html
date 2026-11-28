@@ -1,0 +1,31 @@
+<header class="app-header">
+  <h1>Banking Account & Transaction System</h1>
+</header>
+
+<div class="app-layout">
+
+  <nav class="sidebar">
+    <a routerLink="/dashboard"
+       routerLinkActive="active">Dashboard</a>
+
+    <a routerLink="/customers"
+       routerLinkActive="active">Customers</a>
+
+    <a routerLink="/accounts"
+       routerLinkActive="active">Accounts</a>
+
+    <a routerLink="/transactions"
+       routerLinkActive="active">Transactions</a>
+
+    <a routerLink="/interest"
+       routerLinkActive="active">Interest</a>
+
+    <a routerLink="/reports"
+       routerLinkActive="active">Reports</a>
+  </nav>
+
+  <main class="content">
+    <router-outlet></router-outlet>
+  </main>
+
+</div>

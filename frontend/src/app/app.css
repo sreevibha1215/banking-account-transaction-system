@@ -1,0 +1,40 @@
+.app-header {
+  background-color: #142d4e;
+  color: white;
+  padding: 18px 24px;
+}
+
+.app-header h1 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.app-layout {
+  display: flex;
+  min-height: calc(100vh - 62px);
+}
+
+.sidebar {
+  width: 220px;
+  background-color: #1e3a5f;
+  padding: 16px;
+}
+
+.sidebar a {
+  display: block;
+  color: white;
+  text-decoration: none;
+  padding: 12px;
+  margin-bottom: 8px;
+  border-radius: 5px;
+}
+
+.sidebar a:hover,
+.sidebar a.active {
+  background-color: #2563eb;
+}
+
+.content {
+  flex: 1;
+  padding: 24px;
+}
