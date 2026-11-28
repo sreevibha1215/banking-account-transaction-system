@@ -1,9 +1,54 @@
-import { Component } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { DecimalPipe } from '@angular/common';
+
+import { AccountService } from '../../services/account.service';
+import { BalanceResponse } from '../../models/account';
 
 @Component({
   selector: 'app-dashboard',
-  imports: [],
+  imports: [FormsModule, DecimalPipe],
   templateUrl: './dashboard.html',
-  styleUrl: './dashboard.css',
+  styleUrl: './dashboard.css'
 })
-export class Dashboard {}
+export class Dashboard {
+
+  private readonly accountService = inject(AccountService);
+
+  accountId: number | null = null;
+
+  balanceResponse = signal<BalanceResponse | null>(null);
+  errorMessage = signal('');
+  loading = signal(false);
+
+  getBalance(): void {
+
+    this.balanceResponse.set(null);
+    this.errorMessage.set('');
+
+    if (!this.accountId ||
+        !Number.isSafeInteger(this.accountId) ||
+        this.accountId <= 0) {
+      this.errorMessage.set('Please enter a valid account ID.');
+      return;
+    }
+
+    this.loading.set(true);
+
+    this.accountService.getBalance(this.accountId).subscribe({
+
+      next: (response) => {
+        this.balanceResponse.set(response);
+        this.loading.set(false);
+      },
+
+      error: (error) => {
+        this.errorMessage.set(
+          error.error?.message || 'Unable to retrieve account balance.'
+        );
+        this.loading.set(false);
+      }
+
+    });
+  }
+}

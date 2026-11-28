@@ -1,1 +1,43 @@
-<p>dashboard works!</p>
+<h2>Account Dashboard</h2>
+
+<div class="search-panel">
+
+  <label for="accountId">Account ID</label>
+
+  <input
+    id="accountId"
+    type="number"
+    [(ngModel)]="accountId"
+    placeholder="Enter account ID"
+    min="1"
+    step="1"
+    [disabled]="loading()"
+  >
+
+  <button
+    (click)="getBalance()"
+    [disabled]="loading()">
+    Check Balance
+  </button>
+
+</div>
+
+@if (loading()) {
+  <p>Retrieving account balance...</p>
+}
+
+@if (errorMessage()) {
+  <p class="error">{{ errorMessage() }}</p>
+}
+
+@if (balanceResponse(); as result) {
+
+  <div class="balance-card">
+    <h3>Available Balance</h3>
+
+    <p>Account ID: {{ result.accountId }}</p>
+
+    <h2>₹{{ result.balance | number:'1.2-2' }}</h2>
+  </div>
+
+}
