@@ -1,1 +1,90 @@
-<p>interest works!</p>
+<h2>Monthly Interest Processing</h2>
+
+<section class="form-card">
+
+  <h3>Process Monthly Interest</h3>
+
+  <p>Annual Interest Rate: 4%</p>
+
+  <form
+    [formGroup]="interestForm"
+    (ngSubmit)="processInterest()">
+
+    <label for="interestAccountId">
+      Account ID
+    </label>
+
+    <input
+      id="interestAccountId"
+      type="number"
+      formControlName="accountId"
+      min="1"
+      step="1">
+
+    <label for="interestMonth">
+      Interest Month
+    </label>
+
+    <input
+      id="interestMonth"
+      type="month"
+      formControlName="month"
+      [max]="currentMonth">
+
+    <button
+      type="submit"
+      [disabled]="processing()">
+
+      {{ processing() ?
+         'Processing...' : 'Process Interest' }}
+
+    </button>
+
+  </form>
+
+  @if (interestError()) {
+
+    <p class="error">
+      {{ interestError() }}
+    </p>
+
+  }
+
+  @if (interestResult(); as result) {
+
+    <div class="success">
+
+      <h3>Interest Processing Successful</h3>
+
+      <p>
+        Interest Record ID:
+        {{ result.interestRecordId }}
+      </p>
+
+      <p>Account ID: {{ result.accountId }}</p>
+
+      <p>
+        Interest Month:
+        {{ result.interestMonth }}
+      </p>
+
+      <p>
+        Eligible Balance:
+        ₹{{ result.eligibleBalance | number:'1.2-2' }}
+      </p>
+
+      <p>
+        Annual Rate:
+        {{ result.annualRate | number:'1.2-2' }}%
+      </p>
+
+      <p>
+        Interest Amount:
+        ₹{{ result.interestAmount | number:'1.2-2' }}
+      </p>
+
+    </div>
+
+  }
+
+</section>
