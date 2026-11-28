@@ -48,3 +48,56 @@ button:disabled {
 .error {
   color: #dc2626;
 }
+.search-panel button {
+  margin-right: 10px;
+  margin-top: 10px;
+}
+
+.summary-panel {
+  margin-top: 24px;
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns:
+    repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.summary-card {
+  background: white;
+  padding: 20px;
+  border-radius: 8px;
+  border-left: 5px solid #2563eb;
+}
+
+.summary-card h4 {
+  margin: 0 0 12px;
+  color: #475569;
+}
+
+.summary-card h2 {
+  margin: 0;
+  font-size: 26px;
+  overflow-wrap: anywhere;
+}
+
+.credit-card {
+  border-left-color: #16a34a;
+}
+
+.credit-card h2 {
+  color: #16a34a;
+}
+
+.debit-card {
+  border-left-color: #dc2626;
+}
+
+.debit-card h2 {
+  color: #dc2626;
+}
+
+.net-card {
+  border-left-color: #7c3aed;
+}

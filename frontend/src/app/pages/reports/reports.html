@@ -1,1 +1,198 @@
-<p>reports works!</p>
+<h2>Account Reports</h2>
+
+<div class="search-panel">
+
+  <label for="reportAccountId">Account ID</label>
+
+  <input
+    id="reportAccountId"
+    type="number"
+    [(ngModel)]="accountId"
+    placeholder="Enter account ID"
+    min="1"
+    step="1"
+    [disabled]="loading()">
+
+  <button
+    (click)="getTransactionHistory()"
+    [disabled]="loading()">
+
+    Transaction History
+
+  </button>
+
+  <button
+    (click)="getInterestHistory()"
+    [disabled]="loading()">
+
+    Interest History
+
+  </button>
+
+</div>
+
+@if (loading()) {
+
+  <p>Retrieving report...</p>
+
+}
+
+@if (errorMessage()) {
+
+  <p class="error">{{ errorMessage() }}</p>
+
+}
+
+<!-- TRANSACTION HISTORY -->
+
+@if (transactions(); as records) {
+
+  <section class="report-card">
+
+    <h3>Transaction History</h3>
+
+    <p>Account ID: {{ reportAccountId() }}</p>
+
+    <p>Total Records: {{ records.length }}</p>
+
+    @if (records.length === 0) {
+
+      <p class="empty-message">
+        No transactions found for this account.
+      </p>
+
+    } @else {
+
+      <div class="table-container">
+
+        <table>
+
+          <thead>
+            <tr>
+              <th>Transaction ID</th>
+              <th>Operation ID</th>
+              <th>Type</th>
+              <th>Amount (₹)</th>
+              <th>Balance After (₹)</th>
+            </tr>
+          </thead>
+
+          <tbody>
+
+            @for (
+              transaction of records;
+              track transaction.transactionId
+            ) {
+
+              <tr>
+
+                <td>{{ transaction.transactionId }}</td>
+
+                <td>{{ transaction.operationId }}</td>
+
+                <td
+                  [class.credit]="transaction.transactionType === 'CREDIT'"
+                  [class.debit]="transaction.transactionType === 'DEBIT'">
+
+                  {{ transaction.transactionType }}
+
+                </td>
+
+                <td>
+                  {{ transaction.amount | number:'1.2-2' }}
+                </td>
+
+                <td>
+                  {{ transaction.balanceAfter | number:'1.2-2' }}
+                </td>
+
+              </tr>
+
+            }
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+    }
+
+  </section>
+
+}
+
+<!-- INTEREST HISTORY -->
+
+@if (interestRecords(); as records) {
+
+  <section class="report-card">
+
+    <h3>Interest History</h3>
+
+    <p>Account ID: {{ reportAccountId() }}</p>
+
+    <p>Total Records: {{ records.length }}</p>
+
+    @if (records.length === 0) {
+
+      <p class="empty-message">
+        No interest records found for this account.
+      </p>
+
+    } @else {
+
+      <div class="table-container">
+
+        <table>
+
+          <thead>
+            <tr>
+              <th>Record ID</th>
+              <th>Interest Month</th>
+              <th>Eligible Balance (₹)</th>
+              <th>Annual Rate (%)</th>
+              <th>Interest Amount (₹)</th>
+            </tr>
+          </thead>
+
+          <tbody>
+
+            @for (
+              record of records;
+              track record.interestRecordId
+            ) {
+
+              <tr>
+
+                <td>{{ record.interestRecordId }}</td>
+
+                <td>{{ record.interestMonth }}</td>
+
+                <td>
+                  {{ record.eligibleBalance | number:'1.2-2' }}
+                </td>
+
+                <td>
+                  {{ record.annualRate | number:'1.2-2' }}
+                </td>
+
+                <td class="credit">
+                  {{ record.interestAmount | number:'1.2-2' }}
+                </td>
+
+              </tr>
+
+            }
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+    }
+
+  </section>
+
+}

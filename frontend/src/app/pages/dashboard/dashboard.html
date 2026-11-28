@@ -11,13 +11,23 @@
     placeholder="Enter account ID"
     min="1"
     step="1"
-    [disabled]="loading()"
-  >
+    [disabled]="loading() || summaryLoading()">
 
   <button
     (click)="getBalance()"
-    [disabled]="loading()">
-    Check Balance
+    [disabled]="loading() || summaryLoading()">
+
+    {{ loading() ? 'Loading...' : 'Check Balance' }}
+
+  </button>
+
+  <button
+    (click)="getSummary()"
+    [disabled]="loading() || summaryLoading()">
+
+    {{ summaryLoading() ?
+       'Loading...' : 'View Transaction Summary' }}
+
   </button>
 
 </div>
@@ -33,11 +43,77 @@
 @if (balanceResponse(); as result) {
 
   <div class="balance-card">
+
     <h3>Available Balance</h3>
 
     <p>Account ID: {{ result.accountId }}</p>
 
-    <h2>₹{{ result.balance | number:'1.2-2' }}</h2>
+    <h2>
+      ₹{{ result.balance | number:'1.2-2' }}
+    </h2>
+
   </div>
+
+}
+
+@if (summaryLoading()) {
+  <p>Retrieving transaction summary...</p>
+}
+
+@if (summaryError()) {
+  <p class="error">{{ summaryError() }}</p>
+}
+
+@if (summaryResponse(); as summary) {
+
+  <section class="summary-panel">
+
+    <h3>Transaction Summary</h3>
+
+    <p>Account ID: {{ summary.accountId }}</p>
+
+    <div class="summary-grid">
+
+      <div class="summary-card">
+
+        <h4>Total Transactions</h4>
+
+        <h2>{{ summary.transactionCount }}</h2>
+
+      </div>
+
+      <div class="summary-card credit-card">
+
+        <h4>Total Credits</h4>
+
+        <h2>
+          ₹{{ summary.totalCredits | number:'1.2-2' }}
+        </h2>
+
+      </div>
+
+      <div class="summary-card debit-card">
+
+        <h4>Total Debits</h4>
+
+        <h2>
+          ₹{{ summary.totalDebits | number:'1.2-2' }}
+        </h2>
+
+      </div>
+
+      <div class="summary-card net-card">
+
+        <h4>Net Amount</h4>
+
+        <h2>
+          ₹{{ summary.netAmount | number:'1.2-2' }}
+        </h2>
+
+      </div>
+
+    </div>
+
+  </section>
 
 }

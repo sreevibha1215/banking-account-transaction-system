@@ -1,0 +1,91 @@
+.search-panel {
+  background: white;
+  padding: 20px;
+  border-radius: 8px;
+  margin-bottom: 24px;
+}
+
+label {
+  display: block;
+  font-weight: bold;
+  margin-bottom: 8px;
+}
+
+input {
+  padding: 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  margin-right: 10px;
+  max-width: 100%;
+}
+
+button {
+  background: #2563eb;
+  color: white;
+  border: none;
+  padding: 11px 18px;
+  border-radius: 5px;
+  cursor: pointer;
+  margin-right: 10px;
+  margin-top: 10px;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.report-card {
+  background: white;
+  padding: 24px;
+  border-radius: 8px;
+  margin-bottom: 24px;
+}
+
+.table-container {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 16px;
+}
+
+th,
+td {
+  padding: 12px;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: left;
+  white-space: nowrap;
+}
+
+th {
+  background: #1e3a5f;
+  color: white;
+}
+
+tbody tr:hover {
+  background: #f1f5f9;
+}
+
+.credit {
+  color: #16a34a;
+  font-weight: bold;
+}
+
+.debit {
+  color: #dc2626;
+  font-weight: bold;
+}
+
+.error {
+  color: #dc2626;
+}
+
+.empty-message {
+  background: #f1f5f9;
+  padding: 16px;
+  border-radius: 5px;
+  color: #64748b;
+}

@@ -72,4 +72,99 @@ describe('Dashboard', () => {
       'http://localhost:8080/api/accounts/0/balance'
     );
   });
+  // TRANSACTION SUMMARY TESTS
+
+it('should retrieve transaction summary successfully', () => {
+
+  component.accountId = 786;
+
+  component.getSummary();
+
+  const req = httpTesting.expectOne(
+    'http://localhost:8080/api/accounts/786/summary'
+  );
+
+  expect(req.request.method).toBe('GET');
+
+  const response = {
+    accountId: 786,
+    transactionCount: 3,
+    totalCredits: 20000,
+    totalDebits: 5000.99,
+    netAmount: 14999.01
+  };
+
+  req.flush(response);
+
+  expect(component.summaryResponse()).toEqual(response);
+
+  expect(component.summaryLoading()).toBe(false);
+});
+
+it('should reject invalid summary account ID', () => {
+
+  component.accountId = 0;
+
+  component.getSummary();
+
+  expect(component.summaryError()).toBe(
+    'Please enter a valid account ID.'
+  );
+
+  httpTesting.expectNone(
+    'http://localhost:8080/api/accounts/0/summary'
+  );
+});
+
+it('should handle summary backend errors', () => {
+
+  component.accountId = 999999;
+
+  component.getSummary();
+
+  const req = httpTesting.expectOne(
+    'http://localhost:8080/api/accounts/999999/summary'
+  );
+
+  req.flush(
+    { message: 'Account not found' },
+    { status: 400, statusText: 'Bad Request' }
+  );
+
+  expect(component.summaryError())
+    .toBe('Account not found');
+
+  expect(component.summaryResponse()).toBeNull();
+
+  expect(component.summaryLoading()).toBe(false);
+});
+
+it('should prevent simultaneous summary requests', () => {
+
+  component.accountId = 786;
+
+  component.getSummary();
+
+  const req = httpTesting.expectOne(
+    'http://localhost:8080/api/accounts/786/summary'
+  );
+
+  expect(component.summaryLoading()).toBe(true);
+
+  component.getSummary();
+
+  httpTesting.expectNone(
+    'http://localhost:8080/api/accounts/786/summary'
+  );
+
+  req.flush({
+    accountId: 786,
+    transactionCount: 3,
+    totalCredits: 20000,
+    totalDebits: 5000.99,
+    netAmount: 14999.01
+  });
+
+  expect(component.summaryLoading()).toBe(false);
+});
 });
