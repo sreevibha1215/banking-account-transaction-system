@@ -1,1 +1,159 @@
-<p>accounts works!</p>
+<h2>Account Management</h2>
+
+<section class="form-card">
+
+  <h3>Create Individual Account</h3>
+
+  <form
+    [formGroup]="individualForm"
+    (ngSubmit)="createIndividualAccount()">
+
+    <label for="individualCustomerId">Customer ID</label>
+
+    <input
+      id="individualCustomerId"
+      type="number"
+      formControlName="customerId"
+      min="1"
+      step="1">
+
+    <label for="individualAccountType">Account Type</label>
+
+    <select
+      id="individualAccountType"
+      formControlName="accountType">
+
+      <option value="SAVINGS">Savings</option>
+      <option value="CURRENT">Current</option>
+      <option value="NRE">NRE</option>
+      <option value="NRO">NRO</option>
+
+    </select>
+
+    <button
+      type="submit"
+      [disabled]="creatingIndividual()">
+
+      {{ creatingIndividual() ?
+         'Creating...' : 'Create Individual Account' }}
+
+    </button>
+
+  </form>
+
+  @if (individualError()) {
+    <p class="error">{{ individualError() }}</p>
+  }
+
+  @if (individualAccount(); as account) {
+
+    <div class="success">
+
+      <h3>Account Created Successfully</h3>
+
+      <p>Account ID: {{ account.accountId }}</p>
+      <p>Account Number: {{ account.accountNumber }}</p>
+      <p>Account Type: {{ account.accountType }}</p>
+      <p>Ownership: {{ account.ownershipType }}</p>
+      <p>Balance: ₹{{ account.balance | number:'1.2-2' }}</p>
+      <p>Status: {{ account.status }}</p>
+
+    </div>
+
+  }
+
+</section>
+<section class="form-card">
+
+  <h3>Create Joint Account</h3>
+
+  <form
+    [formGroup]="jointForm"
+    (ngSubmit)="createJointAccount()">
+
+    <label for="primaryCustomerId">
+      Primary Customer ID
+    </label>
+
+    <input
+      id="primaryCustomerId"
+      type="number"
+      formControlName="primaryCustomerId"
+      min="1"
+      step="1">
+
+    <label for="secondaryCustomerId">
+      Secondary Customer ID
+    </label>
+
+    <input
+      id="secondaryCustomerId"
+      type="number"
+      formControlName="secondaryCustomerId"
+      min="1"
+      step="1">
+
+    <label for="jointAccountType">Account Type</label>
+
+    <select
+      id="jointAccountType"
+      formControlName="accountType">
+
+      <option value="SAVINGS">Savings</option>
+      <option value="CURRENT">Current</option>
+
+    </select>
+
+    <label class="consent-label">
+
+      <input
+        type="checkbox"
+        formControlName="primaryConsent">
+
+      Primary customer provides consent
+
+    </label>
+
+    <label class="consent-label">
+
+      <input
+        type="checkbox"
+        formControlName="secondaryConsent">
+
+      Secondary customer provides consent
+
+    </label>
+
+    <button
+      type="submit"
+      [disabled]="creatingJoint()">
+
+      {{ creatingJoint() ?
+         'Creating...' : 'Create Joint Account' }}
+
+    </button>
+
+  </form>
+
+  @if (jointError()) {
+    <p class="error">{{ jointError() }}</p>
+  }
+
+  @if (jointAccount(); as account) {
+
+    <div class="success">
+
+      <h3>Joint Account Created Successfully</h3>
+
+      <p>Account ID: {{ account.accountId }}</p>
+      <p>Account Number: {{ account.accountNumber }}</p>
+      <p>Account Type: {{ account.accountType }}</p>
+      <p>Ownership: {{ account.ownershipType }}</p>
+      <p>Balance: ₹{{ account.balance | number:'1.2-2' }}</p>
+      <p>Status: {{ account.status }}</p>
+
+    </div>
+
+  }
+
+</section>
