@@ -19,7 +19,10 @@ import {
   selector: 'app-accounts',
   imports: [ReactiveFormsModule, DecimalPipe],
   templateUrl: './accounts.html',
-  styleUrl: './accounts.css'
+  styleUrls: [
+  '../../shared/banking-forms.css',
+  './accounts.css'
+]
 })
 export class Accounts {
 

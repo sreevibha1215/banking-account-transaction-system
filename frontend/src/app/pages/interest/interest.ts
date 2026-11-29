@@ -19,7 +19,10 @@ import {
   selector: 'app-interest',
   imports: [ReactiveFormsModule, DecimalPipe],
   templateUrl: './interest.html',
-  styleUrl: './interest.css'
+  styleUrls: [
+  '../../shared/banking-forms.css',
+  './interest.css'
+]
 })
 export class Interest {
 

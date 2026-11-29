@@ -1,10 +1,158 @@
-* {
+/* ========================================
+   VELORA — Global Design System
+   ======================================== */
+
+:root {
+
+  /* Background colours */
+
+  --bg-primary: #031c1d;
+  --bg-secondary: #092c2d;
+  --bg-card: #103b38;
+  --bg-input: #082625;
+
+  /* Brand colours */
+
+  --accent-lime: #c4f432;
+  --accent-mint: #43d9a3;
+
+  --gradient-primary: linear-gradient(
+    110deg,
+    #43d9a3 0%,
+    #c4f432 100%
+  );
+
+  /* Text colours */
+
+  --text-primary: #f4f7f5;
+  --text-secondary: #9eb7b1;
+
+  /* Financial status colours */
+
+  --success: #43d9a3;
+  --danger: #fb8181;
+  --warning: #facc15;
+
+  /* Borders and shadows */
+
+  --border-color: rgba(158, 183, 177, 0.18);
+
+  --shadow-card:
+    0 12px 35px rgba(0, 0, 0, 0.18);
+
+  /* Typography */
+
+  --font-display: 'Playfair Display', Georgia, serif;
+
+  --font-body: 'Manrope', Arial, sans-serif;
+
+  /* Border radius */
+
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+  --radius-full: 999px;
+
+  /* Transitions */
+
+  --transition: 200ms ease;
+}
+
+/* GLOBAL RESET */
+
+*,
+*::before,
+*::after {
   box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
   margin: 0;
-  font-family: Arial, sans-serif;
-  background-color: #f1f5f9;
-  color: #1e293b;
+  min-height: 100vh;
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.6;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* TYPOGRAPHY */
+
+h1,
+h2,
+h3,
+h4,
+p {
+  margin-top: 0;
+}
+
+h1,
+h2 {
+  font-family: var(--font-display);
+  font-weight: 500;
+}
+
+h3,
+h4 {
+  font-weight: 700;
+}
+
+/* FORM DEFAULTS */
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+  transition:
+    background var(--transition),
+    box-shadow var(--transition),
+    transform var(--transition);
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+/* ACCESSIBILITY */
+
+:focus-visible {
+  outline: 2px solid var(--accent-mint);
+  outline-offset: 4px;
+}
+
+/* IMAGES */
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+/* TEXT SELECTION */
+
+::selection {
+  background: var(--accent-lime);
+  color: var(--bg-primary);
+}
+
+/* REDUCED MOTION SUPPORT */
+
+@media (prefers-reduced-motion: reduce) {
+
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation: none !important;
+    transition: none !important;
+  }
 }

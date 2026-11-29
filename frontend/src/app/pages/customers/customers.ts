@@ -18,7 +18,10 @@ import {
   selector: 'app-customers',
   imports: [ReactiveFormsModule],
   templateUrl: './customers.html',
-  styleUrl: './customers.css'
+  styleUrls: [
+  '../../shared/banking-forms.css',
+  './customers.css'
+]
 })
 export class Customers {
 

@@ -1,0 +1,154 @@
+:host {
+  display: block;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+/* PAGE HEADING */
+
+:host > h2 {
+  font-size: clamp(28px, 3vw, 40px);
+  margin-bottom: 28px;
+  color: var(--text-primary);
+}
+
+/* PREMIUM FORM CONTAINER */
+
+.form-card {
+  position: relative;
+  width: 100%;
+  max-width: 650px;
+  padding: 32px;
+  margin-bottom: 28px;
+  background: linear-gradient(
+    135deg,
+    #103b38,
+    #092c2d
+  );
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.form-card > h3 {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 500;
+  margin-bottom: 24px;
+  color: var(--text-primary);
+}
+
+.form-card > p {
+  color: var(--text-secondary);
+}
+
+/* FORM LABELS */
+
+label {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* INPUT FIELDS */
+
+input,
+select,
+textarea {
+  width: 100%;
+  padding: 13px 16px;
+  margin-bottom: 20px;
+  background: var(--bg-input);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  color-scheme: dark;
+  transition: border-color var(--transition);
+}
+
+input::placeholder {
+  color: var(--text-secondary);
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--accent-mint);
+  box-shadow: 0 0 0 3px rgba(67, 217, 163, 0.08);
+}
+
+select option {
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+/* PRIMARY ACTION BUTTON */
+
+button {
+  width: 100%;
+  padding: 14px 24px;
+  background: var(--gradient-primary);
+  color: var(--bg-primary);
+  border: none;
+  border-radius: var(--radius-full);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 24px rgba(196, 244, 50, 0.18);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* SUCCESS RECEIPTS */
+
+.success {
+  margin-top: 24px;
+  padding: 22px;
+  background: rgba(67, 217, 163, 0.07);
+  border: 1px solid rgba(67, 217, 163, 0.2);
+  border-left: 4px solid var(--success);
+  border-radius: var(--radius-md);
+  overflow-wrap: anywhere;
+}
+
+.success h3,
+.success h4 {
+  color: var(--success);
+  margin-bottom: 16px;
+}
+
+.success p {
+  margin-bottom: 8px;
+  color: var(--text-primary);
+}
+
+/* ERROR MESSAGES */
+
+.error {
+  padding: 14px 18px;
+  margin-top: 16px;
+  background: rgba(251, 129, 129, 0.08);
+  color: var(--danger);
+  border-left: 3px solid var(--danger);
+  border-radius: var(--radius-sm);
+}
+
+/* RESPONSIVE DESIGN */
+
+@media (max-width: 600px) {
+  .form-card {
+    padding: 22px;
+  }
+
+  .form-card > h3 {
+    font-size: 23px;
+  }
+}

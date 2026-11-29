@@ -1,40 +1,325 @@
-.app-header {
-  background-color: #142d4e;
-  color: white;
-  padding: 18px 24px;
+/* ========================================
+   VELORA - APPLICATION SHELL
+   ======================================== */
+
+:host {
+  display: block;
+  min-height: 100vh;
 }
 
-.app-header h1 {
-  margin: 0;
-  font-size: 22px;
+/* ========================================
+   1. HEADER
+   ======================================== */
+
+.topbar {
+  min-height: 88px;
+  padding: 18px 36px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background: var(--bg-primary);
+  border-bottom: 1px solid var(--border-color);
 }
+
+/* BRANDING */
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.brand-logo {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+}
+
+.brand-name {
+  display: block;
+  font-size: 25px;
+  font-weight: 800;
+  letter-spacing: 6px;
+  color: var(--text-primary);
+}
+
+.brand-tagline {
+  display: block;
+  font-size: 9px;
+  letter-spacing: 2.5px;
+  color: var(--accent-mint);
+}
+
+/* WORKSPACE STATUS */
+
+.header-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent-lime);
+  box-shadow: 0 0 12px rgba(196, 244, 50, 0.5);
+}
+
+/* LANDING PAGE HEADER BUTTON */
+
+.header-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 22px;
+  border: 1px solid var(--accent-mint);
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--accent-mint);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: all var(--transition);
+}
+
+.header-cta:visited {
+  color: var(--accent-mint);
+}
+
+.header-cta:hover {
+  background: var(--gradient-primary);
+  color: var(--bg-primary);
+  border-color: transparent;
+  box-shadow: 0 4px 20px rgba(67, 217, 163, 0.15);
+}
+
+/* ========================================
+   2. APPLICATION LAYOUT
+   ======================================== */
 
 .app-layout {
   display: flex;
-  min-height: calc(100vh - 62px);
+  min-height: calc(100vh - 88px);
 }
+
+/* ========================================
+   3. SIDEBAR
+   ======================================== */
 
 .sidebar {
-  width: 220px;
-  background-color: #1e3a5f;
-  padding: 16px;
+  width: 240px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 30px 18px;
+  background: var(--bg-secondary);
+  border-right: 1px solid var(--border-color);
 }
+
+.nav-heading {
+  padding-left: 16px;
+  margin-bottom: 20px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 2.5px;
+  color: var(--text-secondary);
+}
+
+/* NAVIGATION LINKS */
 
 .sidebar a {
-  display: block;
-  color: white;
-  text-decoration: none;
-  padding: 12px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
   margin-bottom: 8px;
-  border-radius: 5px;
+  border-radius: 12px;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  transition: all var(--transition);
 }
 
-.sidebar a:hover,
-.sidebar a.active {
-  background-color: #2563eb;
+.nav-icon {
+  width: 24px;
+  flex-shrink: 0;
+  text-align: center;
+  font-size: 21px;
+  line-height: 1;
 }
+
+.sidebar a:hover {
+  background: rgba(67, 217, 163, 0.08);
+  color: var(--text-primary);
+}
+
+.sidebar a.active {
+  background: var(--gradient-primary);
+  color: var(--bg-primary);
+  font-weight: 800;
+  box-shadow: 0 5px 20px rgba(67, 217, 163, 0.12);
+}
+
+/* SIDEBAR FOOTER */
+
+.sidebar-footer {
+  margin-top: auto;
+  padding: 24px 16px 0;
+  border-top: 1px solid var(--border-color);
+}
+
+.sidebar-footer span {
+  color: var(--accent-lime);
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 4px;
+}
+
+.sidebar-footer p {
+  margin: 10px 0;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.sidebar-footer small {
+  font-size: 10px;
+  color: var(--text-secondary);
+}
+
+/* ========================================
+   4. BANKING WORKSPACE CONTENT
+   ======================================== */
 
 .content {
   flex: 1;
-  padding: 24px;
+  min-width: 0;
+  padding: 36px;
+  background:
+    radial-gradient(
+      ellipse at top right,
+      rgba(67, 217, 163, 0.07),
+      transparent 45%
+    ),
+    var(--bg-primary);
+}
+
+/* ========================================
+   5. FULL-WIDTH LANDING PAGE
+   ======================================== */
+
+.content.home-content {
+  width: 100%;
+  padding: 0 5%;
+  background:
+    radial-gradient(
+      ellipse at 80% 30%,
+      rgba(67, 217, 163, 0.08),
+      transparent 45%
+    ),
+    var(--bg-primary);
+}
+
+/* ========================================
+   6. TABLET RESPONSIVE DESIGN
+   ======================================== */
+
+@media (max-width: 900px) {
+
+  .app-layout {
+    flex-direction: column;
+  }
+
+  .sidebar {
+    width: 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+    padding: 12px;
+    gap: 8px;
+    border-right: none;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .sidebar a {
+    margin: 0;
+    padding: 10px 14px;
+  }
+
+  .nav-heading,
+  .sidebar-footer {
+    display: none;
+  }
+
+  .content {
+    padding: 24px;
+  }
+
+  .content.home-content {
+    padding: 0 4%;
+  }
+}
+
+/* ========================================
+   7. MOBILE RESPONSIVE DESIGN
+   ======================================== */
+
+@media (max-width: 600px) {
+
+  .topbar {
+    padding: 16px;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .header-info {
+    display: none;
+  }
+
+  .brand {
+    gap: 10px;
+  }
+
+  .brand-name {
+    font-size: 20px;
+    letter-spacing: 4px;
+  }
+
+  .brand-tagline {
+    font-size: 7px;
+    letter-spacing: 1.5px;
+  }
+
+  .brand-logo {
+    width: 32px;
+    height: 32px;
+  }
+
+  .header-cta {
+    padding: 9px 12px;
+    font-size: 10px;
+  }
+
+  .sidebar a {
+    flex: 1 1 30%;
+    justify-content: center;
+    font-size: 12px;
+  }
+
+  .nav-icon {
+    display: none;
+  }
+
+  .content {
+    padding: 18px;
+  }
+
+  .content.home-content {
+    padding: 0 16px;
+  }
 }

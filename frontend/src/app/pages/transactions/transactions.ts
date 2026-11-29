@@ -25,7 +25,10 @@ import {
   selector: 'app-transactions',
   imports: [ReactiveFormsModule, DecimalPipe],
   templateUrl: './transactions.html',
-  styleUrl: './transactions.css'
+  styleUrls: [
+  '../../shared/banking-forms.css',
+  './transactions.css'
+]
 })
 export class Transactions {
 

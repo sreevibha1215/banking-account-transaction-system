@@ -1,31 +1,96 @@
-<header class="app-header">
-  <h1>Banking Account & Transaction System</h1>
+<header class="topbar">
+
+  <a routerLink="/" class="brand">
+
+    <svg class="brand-logo" viewBox="0 0 48 48">
+      <path
+        d="M4 7 H15 L25 30 L35 7 H46 L25 45 Z"
+        fill="#c4f432">
+      </path>
+      <path
+        d="M4 7 H15 L25 30 L19 42 Z"
+        fill="#43d9a3">
+      </path>
+    </svg>
+
+    <div>
+      <span class="brand-name">VELORA</span>
+      <span class="brand-tagline">BANKING REIMAGINED</span>
+    </div>
+
+  </a>
+
+  @if (isHomePage()) {
+
+    <a routerLink="/dashboard" class="header-cta">
+      Banking Workspace ↗
+    </a>
+
+  } @else {
+
+    <div class="header-info">
+      <span class="status-dot"></span>
+      Banking Workspace
+    </div>
+
+  }
+
 </header>
 
 <div class="app-layout">
 
-  <nav class="sidebar">
-    <a routerLink="/dashboard"
-       routerLinkActive="active">Dashboard</a>
+  @if (!isHomePage()) {
 
-    <a routerLink="/customers"
-       routerLinkActive="active">Customers</a>
+    <nav class="sidebar" aria-label="Main navigation">
 
-    <a routerLink="/accounts"
-       routerLinkActive="active">Accounts</a>
+      <p class="nav-heading">WORKSPACE</p>
 
-    <a routerLink="/transactions"
-       routerLinkActive="active">Transactions</a>
+      <a routerLink="/dashboard" routerLinkActive="active">
+        <span class="nav-icon">▦</span>
+        Dashboard
+      </a>
 
-    <a routerLink="/interest"
-       routerLinkActive="active">Interest</a>
+      <a routerLink="/customers" routerLinkActive="active">
+        <span class="nav-icon">◎</span>
+        Customers
+      </a>
 
-    <a routerLink="/reports"
-       routerLinkActive="active">Reports</a>
-  </nav>
+      <a routerLink="/accounts" routerLinkActive="active">
+        <span class="nav-icon">▤</span>
+        Accounts
+      </a>
 
-  <main class="content">
+      <a routerLink="/transactions" routerLinkActive="active">
+        <span class="nav-icon">⇄</span>
+        Transactions
+      </a>
+
+      <a routerLink="/interest" routerLinkActive="active">
+        <span class="nav-icon">%</span>
+        Interest
+      </a>
+
+      <a routerLink="/reports" routerLinkActive="active">
+        <span class="nav-icon">▥</span>
+        Reports
+      </a>
+
+      <div class="sidebar-footer">
+        <span>VELORA</span>
+        <p>Banking Account & Transaction System</p>
+        <small>Academic Project · 2026</small>
+      </div>
+
+    </nav>
+
+  }
+
+  <main
+    class="content"
+    [class.home-content]="isHomePage()">
+
     <router-outlet></router-outlet>
+
   </main>
 
 </div>
