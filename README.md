@@ -1,8 +1,10 @@
-# VELORA — Banking Account & Transaction System
+# FINORA — Banking Account & Transaction System
 
-**Banking Reimagined**
+**Finance Made Simple**
 
-A Java full-stack banking application built using Spring Boot, Angular and PostgreSQL to manage customers, bank accounts, financial transactions and account reports.
+FINORA is a Java full-stack banking application that demonstrates
+REST API development, relational database management, financial
+transaction integrity and responsive user interface design.
 
 ## Features
 
@@ -79,10 +81,9 @@ Frontend: http://localhost:4200
 
 ## Project Purpose
 
-This academic mini-project demonstrates Java full-stack development, REST APIs, relational database management, transaction integrity and responsive user interface design.
-
+FINORA is a Java full-stack banking application that demonstrates REST API development, relational database management, financial transaction integrity and responsive user interface design.
 This application is intended for educational purposes and is not a production banking platform. Authentication and authorization are outside its current scope.
 
 ---
 
-**VELORA | Banking Account & Transaction System | 2026**
+**FINORA | Banking Account & Transaction System | 2026**

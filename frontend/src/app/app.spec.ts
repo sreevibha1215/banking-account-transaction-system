@@ -31,8 +31,7 @@ describe('App', () => {
 
   });
 
-  it('should display VELORA branding', () => {
-
+it('should display FINORA branding', () => {
     const fixture = TestBed.createComponent(App);
 
     fixture.detectChanges();
@@ -40,8 +39,7 @@ describe('App', () => {
     const element: HTMLElement = fixture.nativeElement;
 
     expect(element.querySelector('.brand-name')?.textContent)
-      .toContain('VELORA');
-
+.toContain('FINORA');
   });
 
   it('should hide the sidebar on the landing page', async () => {

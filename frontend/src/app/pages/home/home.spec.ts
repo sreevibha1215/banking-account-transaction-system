@@ -37,15 +37,13 @@ describe('Home', () => {
 
   });
 
-  it('should display the VELORA hero artwork', () => {
-
+it('should display the FINORA hero artwork', () => {  
     const element: HTMLElement = fixture.nativeElement;
 
     const image = element.querySelector('.hero-visual img');
 
     expect(image?.getAttribute('src'))
-      .toBe('/images/velora-hero.png');
-
+.toBe('/images/Finora_img.png');
   });
 
   it('should provide a link to the dashboard', () => {
