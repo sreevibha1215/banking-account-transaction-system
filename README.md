@@ -2,6 +2,14 @@
 
 **Finance Made Simple**
 
+## 🎥 Project Demo Video
+
+**The FINORA project presentation video has been uploaded and is available for review in the `docs` folder.**
+
+**[▶ Watch FINORA Project Presentation Video](./docs/FINORA_Project_Presentation.mp4)**
+
+The video explains the project objectives, technology stack, system architecture, banking modules, technical implementation, testing and learning outcomes.
+
 FINORA is a Java full-stack banking application that demonstrates
 REST API development, relational database management, financial
 transaction integrity and responsive user interface design.
